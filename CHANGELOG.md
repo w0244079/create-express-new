@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-11
+
+### Changed
+
+- Updated development dependencies and GitHub Actions
+- Updated transitive dependencies and pinned `glob` to a patched release
+
 ## [1.7.0] - 2026-11-25
 
 ### Added
