@@ -20,6 +20,10 @@ blockExoticSubdeps: true
 trustPolicy: no-downgrade
 trustPolicyIgnoreAfter: 525600
 
+# Force transitive packages to patched releases.
+overrides:
+  glob: 14.0.6
+
 # Run the pnpm version recorded in pnpm-lock.yaml, downloading it when another
 # version is installed, so everyone installs with the same pnpm.
 pmOnFail: download
