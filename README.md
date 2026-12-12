@@ -246,7 +246,7 @@ $ docker run -p 3000:3000 my-app
 
 The image:
 
-- is based on `node:22-slim`, the latest release of the minimum supported Node.js version
+- is based on `node:26-slim`, the latest release of the active LTS version
 - installs only production dependencies, in a build stage of their own, so the package manager is
   not in the final image
 - with `--sass`, compiles the stylesheets in another build stage, so Sass is not in the final image

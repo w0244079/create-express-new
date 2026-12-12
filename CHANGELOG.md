@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.7.3] - 2026-12-12
+
+### Changed
+
+- Generated Docker images use Node.js 26 LTS instead of Node.js 22.
+
 ## [1.7.2] - 2026-12-12
 
 ### Changed
@@ -213,7 +219,8 @@ the full list and a table for migrating commands.
 - The `-e/--ejs`, `--hbs`, `--pug` and `-H/--hogan` aliases; use `--view=<engine>`
 - The `debug` package and `DEBUG=...` start instructions
 
-[Unreleased]: https://github.com/w0244079/create-express-new/compare/v1.7.2...HEAD
+[Unreleased]: https://github.com/w0244079/create-express-new/compare/v1.7.3...HEAD
+[1.7.3]: https://github.com/w0244079/create-express-new/compare/v1.7.2...v1.7.3
 [1.7.2]: https://github.com/w0244079/create-express-new/compare/v1.7.1...v1.7.2
 [1.7.1]: https://github.com/w0244079/create-express-new/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/w0244079/create-express-new/compare/v1.6.0...v1.7.0

@@ -2313,7 +2313,7 @@ describe('express(1)', function () {
 
     it('should run the app as the node user with a health check', function () {
       const contents = fs.readFileSync(path.resolve(ctx.dir, 'Dockerfile'), 'utf8')
-      assert.ok(/^FROM node:22-slim$/m.test(contents))
+      assert.ok(/^FROM node:26-slim$/m.test(contents))
       assert.ok(/^COPY --chown=node:node \. \.$/m.test(contents))
       assert.ok(/^USER node$/m.test(contents))
       assert.ok(/^HEALTHCHECK /m.test(contents))
@@ -2322,7 +2322,7 @@ describe('express(1)', function () {
 
     it('should install dependencies with pnpm in their own stage', function () {
       const contents = fs.readFileSync(path.resolve(ctx.dir, 'Dockerfile'), 'utf8')
-      assert.ok(/^FROM node:22-slim AS dependencies$/m.test(contents))
+      assert.ok(/^FROM node:26-slim AS dependencies$/m.test(contents))
       assert.ok(contents.includes('\nRUN npm install -g pnpm@' + VERSIONS.pnpm.slice(1) + '\n'))
       assert.ok(/^COPY package\.json pnpm-lock\.yaml pnpm-workspace\.yaml \.\/$/m.test(contents))
       assert.ok(/^RUN pnpm install --frozen-lockfile --prod$/m.test(contents))
