@@ -6,6 +6,7 @@ import path from 'node:path'
 import url from 'node:url'
 import request from 'supertest'
 import validateNpmName from 'validate-npm-package-name'
+import { parse as parseYaml } from 'yaml'
 import AppRunner from './support/app-runner.js'
 import * as utils from './support/utils.js'
 
@@ -354,6 +355,178 @@ describe('express(1)', function () {
         assert.strictEqual(code, 1)
         assert.ok(/error: routes is a file, where a folder is needed/.test(stderr))
         assert.deepStrictEqual(fs.readdirSync(dir), ['routes'])
+        done()
+      })
+    })
+  })
+
+  describe('(existing pnpm workspace)', function () {
+    const ctx = setupTestEnvironment(this.fullTitle())
+
+    it('should merge settings without overwriting existing values or build approvals', function (done) {
+      const dir = path.join(ctx.dir, 'merge')
+      fs.mkdirSync(dir)
+      const workspace = path.join(dir, 'pnpm-workspace.yaml')
+      fs.writeFileSync(workspace, "# My workspace\npackages: ['packages/*']\nminimumReleaseAge: 60\nallowBuilds: { other: true, '@parcel/watcher': true }\n")
+
+      runWithInput(dir, ['--sass', '.'], 'y\n', function (err, code, stdout, stderr) {
+        if (err) return done(err)
+        assert.strictEqual(code, 0, stderr)
+        assert.ok(!/these existing files will be overwritten/.test(stdout))
+        assert.ok(/update.*: pnpm-workspace\.yaml/.test(stdout))
+        const contents = fs.readFileSync(workspace, 'utf8')
+        const settings = parseYaml(contents)
+        assert.ok(contents.includes('# My workspace'))
+        assert.deepStrictEqual(settings.packages, ['packages/*'])
+        assert.strictEqual(settings.minimumReleaseAge, 60)
+        assert.strictEqual(settings.strictDepBuilds, true)
+        assert.strictEqual(settings.allowBuilds.other, true)
+        assert.strictEqual(settings.allowBuilds['@parcel/watcher'], true)
+
+        runRaw(dir, ['--sass', '--force'], function (repeatErr, repeatCode, repeatStdout, repeatStderr) {
+          if (repeatErr) return done(repeatErr)
+          assert.strictEqual(repeatCode, 0, repeatStderr)
+          assert.ok(/keep.*: pnpm-workspace\.yaml/.test(repeatStdout))
+          assert.strictEqual(fs.readFileSync(workspace, 'utf8'), contents)
+          done()
+        })
+      })
+    })
+
+    it('should add the Sass approval to an aliased build map without changing the anchor', function (done) {
+      const dir = path.join(ctx.dir, 'alias')
+      fs.mkdirSync(dir)
+      const workspace = path.join(dir, 'pnpm-workspace.yaml')
+      fs.writeFileSync(workspace, 'shared: &builds { other: true }\nallowBuilds: *builds\n')
+      runRaw(dir, ['--sass', '--force'], function (err, code, stdout, stderr) {
+        if (err) return done(err)
+        assert.strictEqual(code, 0, stderr)
+        const settings = parseYaml(fs.readFileSync(workspace, 'utf8'))
+        assert.deepStrictEqual(settings.shared, { other: true })
+        assert.deepStrictEqual(settings.allowBuilds, { other: true, '@parcel/watcher': false })
+        done()
+      })
+    })
+
+    it('should handle a comment-only workspace and preserve CRLF line endings', function (done) {
+      const dir = path.join(ctx.dir, 'empty')
+      fs.mkdirSync(dir)
+      const workspace = path.join(dir, 'pnpm-workspace.yaml')
+      fs.writeFileSync(workspace, '# Existing workspace\r\n')
+      runRaw(dir, ['--force'], function (err, code, stdout, stderr) {
+        if (err) return done(err)
+        assert.strictEqual(code, 0, stderr)
+        const contents = fs.readFileSync(workspace, 'utf8')
+        assert.ok(contents.includes('# Existing workspace'))
+        assert.ok(!/(?<!\r)\n/.test(contents))
+        assert.strictEqual(parseYaml(contents).minimumReleaseAge, 4320)
+        done()
+      })
+    })
+
+    it('should not alter an anchored build map referenced elsewhere', function (done) {
+      const dir = path.join(ctx.dir, 'anchored')
+      fs.mkdirSync(dir)
+      const workspace = path.join(dir, 'pnpm-workspace.yaml')
+      const contents = 'allowBuilds: &builds { other: true }\nshared: *builds\n'
+      fs.writeFileSync(workspace, contents)
+      runRaw(dir, ['--sass', '--force'], function (err, code, stdout, stderr) {
+        if (err) return done(err)
+        assert.strictEqual(code, 1)
+        assert.match(stderr, /cannot safely update an anchored allowBuilds mapping/)
+        assert.strictEqual(fs.readFileSync(workspace, 'utf8'), contents)
+        assert.deepStrictEqual(fs.readdirSync(dir), ['pnpm-workspace.yaml'])
+        done()
+      })
+    })
+
+    it('should reject invalid workspace YAML before writing files, unless kept', function (done) {
+      const dir = path.join(ctx.dir, 'invalid')
+      fs.mkdirSync(dir)
+      const workspace = path.join(dir, 'pnpm-workspace.yaml')
+      fs.writeFileSync(workspace, 'packages: [\n')
+      runRaw(dir, ['--force'], function (err, code, stdout, stderr) {
+        if (err) return done(err)
+        assert.strictEqual(code, 1)
+        assert.match(stderr, /cannot update pnpm-workspace\.yaml: expected a valid YAML document/)
+        assert.deepStrictEqual(fs.readdirSync(dir), ['pnpm-workspace.yaml'])
+        runRaw(dir, ['--force', '--keep-config'], function (keepErr, keepCode, keepStdout, keepStderr) {
+          if (keepErr) return done(keepErr)
+          assert.strictEqual(keepCode, 0, keepStderr)
+          assert.strictEqual(fs.readFileSync(workspace, 'utf8'), 'packages: [\n')
+          done()
+        })
+      })
+    })
+  })
+
+  describe('(existing mergeable config)', function () {
+    const ctx = setupTestEnvironment(this.fullTitle())
+
+    it('should add missing settings and ignore patterns while preserving existing choices', function (done) {
+      const env = path.join(ctx.dir, '.env.example')
+      const npmrc = path.join(ctx.dir, '.npmrc')
+      const dockerignore = path.join(ctx.dir, '.dockerignore')
+      fs.writeFileSync(env, '# My settings\r\nexport PORT=8080\r\n# SESSION_SECRET=my-example')
+      fs.writeFileSync(npmrc, '# My registry\nregistry=https://registry.npmjs.org/\n"min-release-age"=7\n')
+      fs.writeFileSync(dockerignore, '# My rules\n!node_modules\n!.env\n')
+
+      runWithInput(ctx.dir, ['--pm=npm', '--docker', '--session', '.'], 'y\n', function (err, code, stdout, stderr) {
+        if (err) return done(err)
+        assert.strictEqual(code, 0, stderr)
+        assert.match(stdout, /these existing config files will be updated:/)
+        assert.ok(!/these existing files will be overwritten:/.test(stdout))
+        const envContents = fs.readFileSync(env, 'utf8')
+        const npmContents = fs.readFileSync(npmrc, 'utf8')
+        const dockerContents = fs.readFileSync(dockerignore, 'utf8')
+        assert.ok(envContents.startsWith('# My settings\r\nexport PORT=8080\r\n# SESSION_SECRET=my-example\r\n'))
+        assert.ok(!/(?<!\r)\n/.test(envContents))
+        assert.strictEqual((envContents.match(/SESSION_SECRET=/g) || []).length, 1)
+        assert.match(envContents, /# NODE_ENV=production/)
+        assert.strictEqual(npmContents, '# My registry\nregistry=https://registry.npmjs.org/\n"min-release-age"=7\n')
+        assert.ok(dockerContents.indexOf('node_modules\n') < dockerContents.indexOf('!node_modules\n'))
+        assert.ok(dockerContents.indexOf('.env\n') < dockerContents.indexOf('!.env\n'))
+        assert.ok(dockerContents.endsWith('# My rules\n!node_modules\n!.env\n'))
+
+        runRaw(ctx.dir, ['--pm=npm', '--docker', '--session', '--force'], function (repeatErr, repeatCode, repeatStdout, repeatStderr) {
+          if (repeatErr) return done(repeatErr)
+          assert.strictEqual(repeatCode, 0, repeatStderr)
+          assert.strictEqual(fs.readFileSync(env, 'utf8'), envContents)
+          assert.strictEqual(fs.readFileSync(npmrc, 'utf8'), npmContents)
+          assert.strictEqual(fs.readFileSync(dockerignore, 'utf8'), dockerContents)
+          done()
+        })
+      })
+    })
+
+    it('should add an absent npm setting and preserve commented environment examples', function (done) {
+      const dir = path.join(ctx.dir, 'missing')
+      fs.mkdirSync(dir)
+      fs.writeFileSync(path.join(dir, '.npmrc'), 'registry=https://registry.npmjs.org/\n[custom]\nmin-release-age=10\n')
+      fs.writeFileSync(path.join(dir, '.env.example'), '# PORT=9000\n')
+      runRaw(dir, ['--pm=npm', '--force'], function (err, code, stdout, stderr) {
+        if (err) return done(err)
+        assert.strictEqual(code, 0, stderr)
+        const npmrc = fs.readFileSync(path.join(dir, '.npmrc'), 'utf8')
+        const env = fs.readFileSync(path.join(dir, '.env.example'), 'utf8')
+        assert.match(npmrc, /^min-release-age=3\n\[custom\]\nmin-release-age=10$/m)
+        assert.match(env, /^# PORT=9000$/m)
+        assert.doesNotMatch(env, /^PORT=/m)
+        done()
+      })
+    })
+
+    it('should leave all existing config unchanged with --keep-config', function (done) {
+      const dir = path.join(ctx.dir, 'keep')
+      fs.mkdirSync(dir)
+      const files = { '.env.example': 'PORT=42\n', '.npmrc': 'registry=https://registry.npmjs.org/\n', '.dockerignore': '!node_modules\n' }
+      for (const [name, contents] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), contents)
+      runRaw(dir, ['--pm=npm', '--docker', '--force', '--keep-config'], function (err, code, stdout, stderr) {
+        if (err) return done(err)
+        assert.strictEqual(code, 0, stderr)
+        for (const [name, contents] of Object.entries(files)) {
+          assert.strictEqual(fs.readFileSync(path.join(dir, name), 'utf8'), contents)
+        }
         done()
       })
     })

@@ -13,6 +13,12 @@ that protect installs from compromised packages:
 | Releases with weaker proof of origin than earlier ones | refused | allowed |
 
 npm's rules for install scripts and git are npm 12's defaults, not settings in `.npmrc`.
+When generating into a directory with an existing `pnpm-workspace.yaml`, missing generated settings
+are added and existing values are kept, including entries in `allowBuilds`. Use `--keep-config` to
+leave the workspace file unchanged. Invalid YAML or an anchored `allowBuilds` mapping that needs a
+new entry prevents generation unless the workspace file is kept unchanged.
+An existing `.npmrc` likewise gets missing settings without replacing existing entries; commented
+settings count as existing. `--keep-config` leaves it unchanged.
 
 - **npm 12** does not come with Node.js 22 or 24: run `npm install -g npm@12`, on Node.js 22.22.2,
   24.15 or newer.

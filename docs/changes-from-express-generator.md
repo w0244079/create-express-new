@@ -36,13 +36,15 @@ This fork started from `express-generator` 4.16.1.
 - The default view engine is pug (was jade)
 - `bin/www` is now `bin/www.js`, a short script built on `app.listen()`
 - Generated apps require Node.js 22.9 or newer (22.18 for TypeScript)
-- The generator itself is an ES module with a single dependency (ejs), down from five
+- The generator itself is an ES module with ejs and yaml as dependencies
 - Running without arguments in a terminal starts the wizard instead of generating into the current
   directory; pass `.` to generate into the current directory
 - The confirmation prompt for non-empty directories lists the files that would be overwritten,
   only accepts y, yes, ok or true, and aborts when STDIN closes without an answer
 - Generating into a non-empty directory leaves identical files alone and adds missing lines to an
-  existing `.gitignore` instead of replacing it; `--keep-config` keeps existing config files
+  existing `.gitignore` instead of replacing it; existing pnpm workspace, npm, environment example
+  and Docker ignore files get missing settings or patterns while preserving existing choices.
+  `--keep-config` keeps existing config files unchanged
 
 ## Removed
 

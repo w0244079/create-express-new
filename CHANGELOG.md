@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-12
+
+### Changed
+
+- Existing `pnpm-workspace.yaml` files keep their settings and receive missing generated settings
+  instead of being overwritten. `--keep-config` leaves them unchanged.
+- Existing `.npmrc`, `.env.example` and `.dockerignore` files receive missing settings, examples or
+  patterns without replacing existing choices. `--keep-config` leaves them unchanged.
+
 ## [1.7.1] - 2026-12-11
 
 ### Changed
@@ -204,7 +213,9 @@ the full list and a table for migrating commands.
 - The `-e/--ejs`, `--hbs`, `--pug` and `-H/--hogan` aliases; use `--view=<engine>`
 - The `debug` package and `DEBUG=...` start instructions
 
-[Unreleased]: https://github.com/w0244079/create-express-new/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/w0244079/create-express-new/compare/v1.7.2...HEAD
+[1.7.2]: https://github.com/w0244079/create-express-new/compare/v1.7.1...v1.7.2
+[1.7.1]: https://github.com/w0244079/create-express-new/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/w0244079/create-express-new/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/w0244079/create-express-new/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/w0244079/create-express-new/compare/v1.4.1...v1.5.0

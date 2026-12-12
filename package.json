@@ -1,7 +1,7 @@
 {
   "name": "create-express-new",
   "description": "Express 5 application generator: ESM, TypeScript and CommonJS app templates. A modern successor to express-generator.",
-  "version": "1.7.1",
+  "version": "1.7.2",
   "author": "Michael Caines (https://github.com/w0244079)",
   "contributors": [
     "TJ Holowaychuk <tj@vision-media.ca>",
@@ -37,7 +37,8 @@
     "express": "./bin/express-cli.js"
   },
   "dependencies": {
-    "ejs": "^6.0.1"
+    "ejs": "^6.0.1",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "eslint": "^9.39.5",

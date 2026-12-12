@@ -43,6 +43,10 @@ In a directory that already has files:
   config files (see `--keep-config` below) or cancel.
 - Files with the same contents are left alone.
 - An existing `.gitignore` is never replaced; the lines it is missing are added at the end.
+- An existing `pnpm-workspace.yaml` keeps its settings and gets any missing generated settings.
+  Existing `.npmrc` and `.env.example` files similarly get missing settings or examples.
+- Existing `.dockerignore` rules take precedence; missing generated patterns are added before them.
+  `--keep-config` leaves these config files unchanged instead of updating them.
 - A file where the app needs a folder, or a folder where it needs a file, stops anything being written.
 - Files from an earlier app with other options, such as an `app.js` next to a new `app.ts`, are left
   in place and listed in a warning.

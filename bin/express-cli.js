@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import readline from 'node:readline'
 import util from 'node:util'
-import { CORS_SCOPES, CSRF_SCOPES, DEFAULT_PACKAGE_MANAGER, LOGGERS, PACKAGE_MANAGERS, VIEW_ENGINES, checkDestination, createAppName, mergeLines, planApp, scriptCommand } from '../lib/app.js'
+import { CORS_SCOPES, CSRF_SCOPES, DEFAULT_PACKAGE_MANAGER, LOGGERS, PACKAGE_MANAGERS, VIEW_ENGINES, checkDestination, createAppName, mergeConfig, mergeLines, mergeWorkspace, planApp, scriptCommand } from '../lib/app.js'
 import { CancelError } from '../lib/prompts.js'
 import { wizard } from '../lib/wizard.js'
 
@@ -91,7 +91,7 @@ function confirm (msg, fn) {
 /**
  * Create application at the given directory, from its plan. Existing files
  * with other contents are overwritten, except config files with
- * `--keep-config`, and an existing .gitignore gets the missing lines.
+ * `--keep-config`, and mergeable files get their missing settings or lines.
  * Leftover files from other options are left in place, with a warning.
  *
  * @param {string} dir
@@ -119,12 +119,19 @@ function createApplication (dir, entries, leftovers, options, done) {
     } else if (existing === entry.contents) {
       log('identical', file)
       executable(file, entry.mode)
+    } else if (entry.config && options.keepConfig) {
+      log('keep', file)
+    } else if (entry.merge === 'workspace') {
+      if (entry.mergedContents === existing) log('keep', file)
+      else write(file, entry.mergedContents, entry.mode, 'update')
+    } else if (['env', 'npmrc', 'dockerignore'].includes(entry.merge)) {
+      const merged = mergeConfig(existing, entry.contents, entry.merge)
+      if (merged === existing) log('keep', file)
+      else write(file, merged, entry.mode, 'update')
     } else if (entry.merge) {
       const merged = mergeLines(existing, entry.contents)
       if (merged === existing) log('keep', file)
       else write(file, merged, entry.mode, 'update')
-    } else if (entry.config && options.keepConfig) {
-      log('keep', file)
     } else {
       write(file, entry.contents, entry.mode, 'overwrite')
       executable(file, entry.mode)
@@ -408,11 +415,27 @@ function main (options, done) {
 
     // Check the destination before writing anything
     const entries = planApp(appName, options)
-    const { blockers, conflicts, leftovers } = checkDestination(destinationPath, entries)
+    const { blockers, conflicts, updates, leftovers } = checkDestination(destinationPath, entries)
 
     if (blockers.length) {
       error('cannot create the app:\n' + blockers.join('\n'))
       return done(1)
+    }
+
+    function generate () {
+      const workspace = entries.find((entry) => entry.merge === 'workspace')
+      if (workspace && !options.keepConfig) {
+        const existing = read(path.join(destinationPath, workspace.path))
+        if (existing !== null) {
+          try {
+            workspace.mergedContents = mergeWorkspace(existing, workspace.contents)
+          } catch (err) {
+            error('cannot update ' + workspace.path + ': ' + err.message)
+            return done(1)
+          }
+        }
+      }
+      createApplication(destinationPath, entries, leftovers, options, done)
     }
 
     const overwrites = conflicts.filter((entry) => !(entry.config && options.keepConfig))
@@ -420,7 +443,7 @@ function main (options, done) {
     // Generate application
     emptyDirectory(destinationPath, (empty) => {
       if (empty || options.force) {
-        createApplication(destinationPath, entries, leftovers, options, done)
+        generate()
       } else {
         if (overwrites.length) {
           console.log()
@@ -428,11 +451,17 @@ function main (options, done) {
           for (const entry of overwrites) console.log('     ' + path.join(destinationPath, entry.path))
           console.log()
         }
+        if (updates.length && !options.keepConfig) {
+          console.log()
+          console.log('   these existing config files will be updated:')
+          for (const entry of updates) console.log('     ' + path.join(destinationPath, entry.path))
+          console.log()
+        }
 
         confirm('destination is not empty, continue? [y/N] ', (ok) => {
           if (ok) {
             process.stdin.destroy()
-            createApplication(destinationPath, entries, leftovers, options, done)
+            generate()
           } else {
             console.error('aborting')
             done(1)

@@ -346,7 +346,8 @@ describe('wizard', function () {
 
     return answer(keys).then(function (result) {
       assert.ok(result.output.includes('These existing files will be overwritten'))
-      assert.ok(/\.env\.example\s+app\.js/.test(result.output))
+      assert.ok(/overwritten:\s+app\.js/.test(result.output))
+      assert.ok(/updated:\s+\.env\.example/.test(result.output))
       assert.strictEqual(result.options.keepConfig, false)
     })
   })
@@ -358,6 +359,22 @@ describe('wizard', function () {
       assert.ok(result.output.includes('Keep my config files'))
       assert.strictEqual(result.options.keepConfig, true)
       assert.ok(result.output.includes('pnpm create express-new@latest old --force --keep-config'))
+    })
+  })
+
+  it('should offer to keep a config file that would only be updated', function () {
+    fs.mkdirSync(path.join(cwd, 'config-only'))
+    fs.writeFileSync(path.join(cwd, 'config-only', '.env.example'), 'PORT=1\n')
+    const keys = [
+      ...'config-only', ENTER, 'y',
+      ENTER, ENTER, ENTER, ENTER, ENTER, ENTER, ENTER, ENTER, ENTER,
+      DOWN, ENTER, ENTER
+    ]
+
+    return answer(keys).then(function (result) {
+      assert.ok(result.output.includes('These existing files will be updated'))
+      assert.ok(!result.output.includes('These existing files will be overwritten'))
+      assert.strictEqual(result.options.keepConfig, true)
     })
   })
 
