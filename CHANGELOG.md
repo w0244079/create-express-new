@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.7.4] - 2027-01-01
+
+### Changed
+
+- Generated apps use Helmet 9, Sass 2 and EJS 7, plus newer minor and patch releases of other
+  dependencies.
+- The generator renders its templates with EJS 7.
+- Updated development dependencies and pnpm, and removed the `glob` override.
+
 ## [1.7.3] - 2026-12-12
 
 ### Changed
@@ -219,7 +228,8 @@ the full list and a table for migrating commands.
 - The `-e/--ejs`, `--hbs`, `--pug` and `-H/--hogan` aliases; use `--view=<engine>`
 - The `debug` package and `DEBUG=...` start instructions
 
-[Unreleased]: https://github.com/w0244079/create-express-new/compare/v1.7.3...HEAD
+[Unreleased]: https://github.com/w0244079/create-express-new/compare/v1.7.4...HEAD
+[1.7.4]: https://github.com/w0244079/create-express-new/compare/v1.7.3...v1.7.4
 [1.7.3]: https://github.com/w0244079/create-express-new/compare/v1.7.2...v1.7.3
 [1.7.2]: https://github.com/w0244079/create-express-new/compare/v1.7.1...v1.7.2
 [1.7.1]: https://github.com/w0244079/create-express-new/compare/v1.7.0...v1.7.1
